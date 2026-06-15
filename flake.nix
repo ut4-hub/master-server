@@ -7,7 +7,7 @@
 
     # The upstream flake that defines services.ut4MasterServer.
     ut4-hub = {
-      url = "github:ut4-hub/ut4-hub";
+      url = "github:ut4-hub/ut4-install";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

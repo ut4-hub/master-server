@@ -175,13 +175,13 @@
         "lastModified": 1781534491,
         "narHash": "sha256-yOT5UJG8Jn2dkypOEYGkuoNGgrhlVUj50bijTIgmFwU=",
         "owner": "ut4-hub",
-        "repo": "ut4-hub",
+        "repo": "ut4-install",
         "rev": "fdb7c00b3f8283468f57d9ffc1ce06c305c79169",
         "type": "github"
       },
       "original": {
         "owner": "ut4-hub",
-        "repo": "ut4-hub",
+        "repo": "ut4-install",
         "type": "github"
       }
     },

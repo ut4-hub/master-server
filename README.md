@@ -3,7 +3,7 @@
 GitOps deployment of [timiimit's UT4MasterServer](https://github.com/timiimit/UT4MasterServer)
 in two environments — `master-prod` (tracks upstream `main`) and `master-dev`
 (tracks a branch or release tag). Built from the upstream source, run via the
-[`services.ut4MasterServer`](https://github.com/ut4-hub/ut4-hub) NixOS module
+[`services.ut4MasterServer`](https://github.com/ut4-hub/ut4-install) NixOS module
 on Nix-managed boxes.
 
 **This repo is private during early iteration.**
