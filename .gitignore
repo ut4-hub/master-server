@@ -1,0 +1,7 @@
+result
+result-*
+.direnv/
+*.swp
+.envrc.local
+# Decrypted secrets (sops decrypts to /tmp by default; safety net for accidents).
+*.dec.*
