@@ -5,6 +5,10 @@ name: Build & push private images
 # the package settings under github.com/orgs/ut4-hub/packages).
 #
 # Use this to promote a tested upstream ref into the prod or dev image tag.
+#
+# IMPORTANT: The web image is a static SPA with the API URL, basic-auth, and
+# reCAPTCHA site key baked in at build time. These are different per
+# deployment, so this workflow takes them as inputs / repo configuration.
 
 on:
   workflow_dispatch:
@@ -15,10 +19,13 @@ on:
         required: true
         default: master
       tag:
-        description: "Image tag to push (typically 'main' for prod or 'dev')"
-        type: string
+        description: "Image tag to push ('main' for prod or 'dev')"
+        type: choice
         required: true
         default: main
+        options:
+          - main
+          - dev
 
 permissions:
   contents: read
@@ -34,6 +41,19 @@ jobs:
           repository: timiimit/UT4MasterServer
           ref: ${{ github.event.inputs.ref }}
           path: upstream
+
+      - name: Resolve deployment-specific build args
+        id: cfg
+        run: |
+          tag="${{ github.event.inputs.tag }}"
+          # Use uppercase tag (MAIN / DEV) to index the GitHub vars/secrets.
+          suffix="$(echo "$tag" | tr '[:lower:]' '[:upper:]')"
+          {
+            echo "vite_api_url=${{ vars[format('VITE_API_URL_{0}', '$suffix')] }}"
+            echo "vite_recaptcha=${{ vars[format('VITE_RECAPTCHA_SITE_KEY_{0}', '$suffix')] }}"
+          } >> "$GITHUB_OUTPUT"
+          # We can't dereference secrets dynamically in `vars[...]`. The
+          # job step below sets VITE_BASIC_AUTH from the env directly.
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -56,7 +76,7 @@ jobs:
             org.opencontainers.image.source=https://github.com/timiimit/UT4MasterServer
             io.ut4-hub.upstream.ref=${{ github.event.inputs.ref }}
 
-      - name: Build & push Web
+      - name: Build & push Web (prod, with env vars baked in)
         uses: docker/build-push-action@v6
         with:
           context: upstream/UT4MasterServer.Web
@@ -66,3 +86,7 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/timiimit/UT4MasterServer
             io.ut4-hub.upstream.ref=${{ github.event.inputs.ref }}
+          build-args: |
+            VITE_API_URL=${{ steps.cfg.outputs.vite_api_url }}
+            VITE_BASIC_AUTH=${{ github.event.inputs.tag == 'main' && secrets.VITE_BASIC_AUTH_MAIN || secrets.VITE_BASIC_AUTH_DEV }}
+            VITE_RECAPTCHA_SITE_KEY=${{ steps.cfg.outputs.vite_recaptcha }}

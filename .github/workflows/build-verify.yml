@@ -3,6 +3,12 @@ name: Build verify
 # Verifies the UT4MasterServer images build cleanly from timiimit's source.
 # Does NOT push anywhere. Runs on every PR/push so we catch upstream breakage
 # before attempting to push or deploy.
+#
+# The web image's production build requires deployment-specific env vars
+# (VITE_API_URL, VITE_BASIC_AUTH, VITE_RECAPTCHA_SITE_KEY) baked in at build
+# time. CI uses the Development Dockerfile here, which skips those checks —
+# the production Web image is built separately by build-and-push.yml with
+# the right env vars.
 
 on:
   push:
@@ -50,11 +56,11 @@ jobs:
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
 
-      - name: Build Web image (no push)
+      - name: Build Web image (Development.Dockerfile — no env vars required)
         uses: docker/build-push-action@v6
         with:
           context: upstream/UT4MasterServer.Web
-          file: upstream/UT4MasterServer.Web/.docker/Dockerfile
+          file: upstream/UT4MasterServer.Web/.docker/Development.Dockerfile
           push: false
           tags: ut4-master-server-web:ci-${{ github.sha }}
           cache-from: type=gha,scope=web

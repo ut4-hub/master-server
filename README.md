@@ -96,13 +96,28 @@ Before `deploy.yml` will work:
 - **Secrets:**
   - `DEPLOY_SSH_KEY` — private SSH key for `deploy` user on the targets
   - `SOPS_AGE_KEY` — age private key for decrypting `secrets/*.yaml`
+  - `VITE_BASIC_AUTH_MAIN` — basic-auth string baked into prod Web image
+  - `VITE_BASIC_AUTH_DEV` — basic-auth string baked into dev Web image
 - **Variables:**
   - `MASTER_PROD_HOST` — hostname/IP of the prod box
   - `MASTER_DEV_HOST` — hostname/IP of the dev box
+  - `VITE_API_URL_MAIN` — public API URL prod Web hits (e.g. `https://master-ut4.example.com`)
+  - `VITE_API_URL_DEV` — public API URL dev Web hits
+  - `VITE_RECAPTCHA_SITE_KEY_MAIN` — reCAPTCHA v3 site key for prod domain
+  - `VITE_RECAPTCHA_SITE_KEY_DEV` — reCAPTCHA v3 site key for dev domain
 - **Package settings:** make `ghcr.io/ut4-hub/master-server-{api,web}`
   private under <https://github.com/orgs/ut4-hub/packages>. Each host needs
   a deploy token or PAT to pull these (paste into
   `/etc/containers/auth.json` or set on the docker daemon).
+
+### Heads-up: the Web image bakes the API URL in at build time
+
+UT4MasterServer's web UI is a static Vite SPA — the API URL, basic-auth
+string, and reCAPTCHA site key are *compiled in* at `docker build` time.
+That means **prod and dev need separate Web images** (different
+`VITE_API_URL` per build). The `build-and-push.yml` workflow handles this by
+selecting `VITE_*_{MAIN,DEV}` based on the chosen tag. The API image is the
+same across deployments — it reads everything from env at runtime.
 
 ## TLS
 
