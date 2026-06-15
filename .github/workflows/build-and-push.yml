@@ -35,12 +35,19 @@ jobs:
   build-and-push:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: master-server
+
       - name: Checkout upstream UT4MasterServer
         uses: actions/checkout@v4
         with:
           repository: timiimit/UT4MasterServer
           ref: ${{ github.event.inputs.ref }}
           path: upstream
+
+      - name: Stage web Dockerfile overlay
+        run: cp master-server/docker/web.Dockerfile upstream/UT4MasterServer.Web/web.Dockerfile
 
       - name: Resolve deployment-specific build args
         id: cfg
@@ -80,7 +87,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: upstream/UT4MasterServer.Web
-          file: upstream/UT4MasterServer.Web/.docker/Dockerfile
+          file: upstream/UT4MasterServer.Web/web.Dockerfile
           push: true
           tags: ghcr.io/ut4-hub/master-server-web:${{ github.event.inputs.tag }}
           labels: |

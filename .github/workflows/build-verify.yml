@@ -6,9 +6,8 @@ name: Build verify
 #
 # The web image's production build requires deployment-specific env vars
 # (VITE_API_URL, VITE_BASIC_AUTH, VITE_RECAPTCHA_SITE_KEY) baked in at build
-# time. CI uses the Development Dockerfile here, which skips those checks —
-# the production Web image is built separately by build-and-push.yml with
-# the right env vars.
+# time. CI uses placeholder values so we exercise the same code path the
+# real build-and-push workflow does, just without real secrets.
 
 on:
   push:
@@ -26,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: master-server
 
       - name: Determine ref
         id: ref
@@ -43,6 +44,9 @@ jobs:
           ref: ${{ steps.ref.outputs.ref }}
           path: upstream
 
+      - name: Stage web Dockerfile overlay
+        run: cp master-server/docker/web.Dockerfile upstream/UT4MasterServer.Web/web.Dockerfile
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -56,13 +60,17 @@ jobs:
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
 
-      - name: Build Web image (Development.Dockerfile — no env vars required)
+      - name: Build Web image (production path, with placeholder env vars)
         uses: docker/build-push-action@v6
         with:
           context: upstream/UT4MasterServer.Web
-          file: upstream/UT4MasterServer.Web/.docker/Development.Dockerfile
+          file: upstream/UT4MasterServer.Web/web.Dockerfile
           push: false
           tags: ut4-master-server-web:ci-${{ github.sha }}
+          build-args: |
+            VITE_API_URL=https://ci.example.invalid
+            VITE_BASIC_AUTH=ci-placeholder
+            VITE_RECAPTCHA_SITE_KEY=ci-placeholder-key
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
 
